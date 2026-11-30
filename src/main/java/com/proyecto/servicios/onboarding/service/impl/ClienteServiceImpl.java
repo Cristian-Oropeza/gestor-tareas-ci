@@ -171,6 +171,16 @@ public class ClienteServiceImpl implements ClienteService {
         return mapper.aResponse(clienteRepository.save(c));
     }
 
+    // ---------- CHECK CORREO ----------
+    @Override
+    @Transactional(readOnly = true)
+    public boolean existeCorreo(String correo) {
+        if (correo == null || correo.isBlank()) return false;
+        String normalizado = correo.toLowerCase().trim();
+        return clienteRepository.existsByCorreo(normalizado)
+                || usuarioRepository.existsByCorreo(normalizado);
+    }
+
     // ---------- BAJA LOGICA ----------
     @Override
     @Transactional

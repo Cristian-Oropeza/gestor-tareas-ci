@@ -4,6 +4,8 @@ import com.proyecto.servicios.onboarding.dto.request.ClienteAltaRequest;
 import com.proyecto.servicios.onboarding.dto.request.ClienteConsultaRequest;
 import com.proyecto.servicios.onboarding.dto.request.ClienteIdRequest;
 import com.proyecto.servicios.onboarding.dto.request.ClienteUpdateRequest;
+import com.proyecto.servicios.onboarding.dto.request.CorreoCheckRequest;
+import com.proyecto.servicios.onboarding.dto.response.CorreoCheckResponse;
 import com.proyecto.servicios.onboarding.dto.response.ClienteAltaResponse;
 import com.proyecto.servicios.onboarding.dto.response.ClienteResponse;
 import com.proyecto.servicios.onboarding.dto.response.ClienteResumenResponse;
@@ -30,6 +32,12 @@ public class ClienteController {
     @Operation(summary = "Registra cliente + domicilio + cuenta + usuario (transaccional)")
     public ResponseEntity<ClienteAltaResponse> registrar(@Valid @RequestBody ClienteAltaRequest req) {
         return ResponseEntity.status(HttpStatus.CREATED).body(clienteService.registrar(req));
+    }
+
+    @PostMapping("/existe-correo")
+    @Operation(summary = "Devuelve si el correo ya esta tomado. Publico, para la validacion en vivo del registro.")
+    public ResponseEntity<CorreoCheckResponse> existeCorreo(@Valid @RequestBody CorreoCheckRequest req) {
+        return ResponseEntity.ok(new CorreoCheckResponse(clienteService.existeCorreo(req.correo())));
     }
 
     @PostMapping("/consultar")

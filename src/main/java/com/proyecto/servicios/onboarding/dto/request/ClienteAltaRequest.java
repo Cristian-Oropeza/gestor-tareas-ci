@@ -72,8 +72,7 @@ public record ClienteAltaRequest(
         @NotNull(message = "La ocupacion es obligatoria")
         Ocupacion ocupacion,
 
-        @NotBlank(message = "La empresa es obligatoria")
-        @Size(min = 2, max = 100, message = "La empresa debe tener entre 2 y 100 caracteres")
+        @Size(max = 100, message = "La empresa no debe exceder 100 caracteres")
         String empresa,
 
         @NotNull(message = "El rango de ingreso es obligatorio")

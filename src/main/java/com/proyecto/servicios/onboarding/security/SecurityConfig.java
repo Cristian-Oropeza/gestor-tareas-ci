@@ -81,6 +81,8 @@ public class SecurityConfig {
                     ).authenticated()
                     .requestMatchers("/api/v1/auth/**").permitAll()
                     .requestMatchers(org.springframework.http.HttpMethod.POST, "/api/v1/clientes/registrar").permitAll()
+                    // Check de duplicado de correo durante el registro (publico, rate-limited)
+                    .requestMatchers(org.springframework.http.HttpMethod.POST, "/api/v1/clientes/existe-correo").permitAll()
                     .anyRequest().authenticated()
             );
         } else {

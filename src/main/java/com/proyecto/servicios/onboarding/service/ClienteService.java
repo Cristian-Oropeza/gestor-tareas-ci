@@ -14,4 +14,11 @@ public interface ClienteService {
     Page<ClienteResumenResponse> consultar(ClienteConsultaRequest req);
     ClienteResponse actualizarParcial(ClienteUpdateRequest req);
     void darDeBaja(ClienteIdRequest req);
+
+    /**
+     * True si el correo (normalizado) ya existe en clientes o usuarios.
+     * Publico, se usa en el registro para no dejar avanzar al usuario al
+     * paso 3 cuando el correo esta tomado.
+     */
+    boolean existeCorreo(String correo);
 }

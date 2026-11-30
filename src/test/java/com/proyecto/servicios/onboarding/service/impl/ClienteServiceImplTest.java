@@ -160,7 +160,7 @@ class ClienteServiceImplTest {
                 "TEPP950510HDFABC03", "TEPP950510AB1",
                 Sexo.MASCULINO, Nacionalidad.MEXICANA, EstadoCivil.SOLTERO,
                 "test@demo.mx", "5512345678", null,
-                Ocupacion.EMPLEADO, "DemoCorp",
+                Ocupacion.DESARROLLADOR, "DemoCorp",
                 RangoIngreso.DE_20K_A_50K,
                 "Test1234!",
                 new DomicilioRequest("Reforma","123",null,"Centro","Cuauhtemoc","CDMX","06000",PaisDomicilio.MEXICO)
@@ -271,7 +271,7 @@ class ClienteServiceImplTest {
         r.setEstadoCivil(com.proyecto.servicios.onboarding.entity.enums.EstadoCivil.CASADO);
         r.setTelefonoMovil("5512345678");
         r.setTelefonoAlterno("5598765432");
-        r.setOcupacion(Ocupacion.EMPLEADO);
+        r.setOcupacion(Ocupacion.DESARROLLADOR);
         r.setEmpresa("Acme ");
         r.setRangoIngreso(RangoIngreso.DE_20K_A_50K);
         r.setDomicilio(new com.proyecto.servicios.onboarding.dto.request.DomicilioRequest(
