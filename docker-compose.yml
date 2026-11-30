@@ -8,7 +8,7 @@ services:
       POSTGRES_USER: onboarding
       POSTGRES_PASSWORD: onboarding
     ports:
-      - "5433:5432"
+      - "6433:5432"
     volumes:
       - onboarding_pg_data:/var/lib/postgresql/data
     healthcheck:
