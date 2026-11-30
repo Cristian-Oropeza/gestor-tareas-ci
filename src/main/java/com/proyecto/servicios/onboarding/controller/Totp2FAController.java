@@ -50,15 +50,23 @@ public class Totp2FAController {
                 GenericResponse.builder().codigo(200).mensaje("2FA activado correctamente").build());
     }
 
+    /**
+     * Endpoint deshabilitado por politica: 2FA es obligatorio para todos los
+     * usuarios. Se mantiene el metodo para compatibilidad de rutas, pero
+     * @PreAuthorize("denyAll()") hace que siempre responda 403 sin invocar el
+     * servicio. Si en el futuro se permite desactivar bajo roles especificos,
+     * basta con cambiar el SpEL.
+     */
     @PostMapping("/desactivar")
-    @Operation(summary = "Desactiva 2FA tras re-validar la contrasenia del usuario")
+    @Operation(summary = "Deshabilitado: 2FA es obligatorio. Devuelve 403 siempre.")
+    @PreAuthorize("denyAll()")
     public ResponseEntity<GenericResponse> desactivar(
             Authentication auth,
             @Valid @RequestBody Totp2FADesactivarRequest req) {
-        String correo = requireCorreo(auth);
-        totpService.desactivar(correo, req.password());
-        return ResponseEntity.ok(
-                GenericResponse.builder().codigo(200).mensaje("2FA desactivado").build());
+        // Nunca se ejecuta por denyAll(), pero el cuerpo valido es necesario
+        // para que Spring pueda crear el endpoint.
+        throw new org.springframework.security.access.AccessDeniedException(
+                "La desactivacion de 2FA no esta permitida");
     }
 
 
