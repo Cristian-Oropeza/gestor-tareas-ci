@@ -1,5 +1,7 @@
 package com.proyecto.servicios.onboarding.dto.response;
 
+import com.proyecto.servicios.onboarding.entity.enums.PaisDomicilio;
+
 public record DomicilioResponse(
         Long id,
         String calle,
@@ -9,5 +11,5 @@ public record DomicilioResponse(
         String municipio,
         String estado,
         String codigoPostal,
-        String pais
+        PaisDomicilio pais
 ) {}

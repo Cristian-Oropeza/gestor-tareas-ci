@@ -1,5 +1,6 @@
 package com.proyecto.servicios.onboarding.entity;
 
+import com.proyecto.servicios.onboarding.entity.enums.PaisDomicilio;
 import jakarta.persistence.*;
 import lombok.*;
 
@@ -36,10 +37,11 @@ public class Domicilio {
     @Column(nullable = false, length = 60)
     private String estado;
 
-    @Column(name = "codigo_postal", nullable = false, length = 5)
+    @Column(name = "codigo_postal", nullable = false, length = 6)
     private String codigoPostal;
 
-    @Column(nullable = false, length = 60)
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 10)
     @Builder.Default
-    private String pais = "México";
+    private PaisDomicilio pais = PaisDomicilio.MEXICO;
 }

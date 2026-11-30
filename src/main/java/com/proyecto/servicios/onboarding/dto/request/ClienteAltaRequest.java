@@ -1,6 +1,9 @@
 package com.proyecto.servicios.onboarding.dto.request;
 
 import com.proyecto.servicios.onboarding.entity.enums.EstadoCivil;
+import com.proyecto.servicios.onboarding.entity.enums.Nacionalidad;
+import com.proyecto.servicios.onboarding.entity.enums.Ocupacion;
+import com.proyecto.servicios.onboarding.entity.enums.RangoIngreso;
 import com.proyecto.servicios.onboarding.entity.enums.Sexo;
 import com.proyecto.servicios.onboarding.validation.Curp;
 import com.proyecto.servicios.onboarding.validation.MayorDeEdad;
@@ -9,7 +12,6 @@ import com.proyecto.servicios.onboarding.validation.Rfc;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
 
-import java.math.BigDecimal;
 import java.time.LocalDate;
 
 public record ClienteAltaRequest(
@@ -49,9 +51,8 @@ public record ClienteAltaRequest(
         @NotNull(message = "El sexo es obligatorio (MASCULINO, FEMENINO u OTRO)")
         Sexo sexo,
 
-        @NotBlank(message = "La nacionalidad es obligatoria")
-        @Size(min = 2, max = 60, message = "La nacionalidad debe tener entre 2 y 60 caracteres")
-        String nacionalidad,
+        @NotNull(message = "La nacionalidad es obligatoria")
+        Nacionalidad nacionalidad,
 
         @NotNull(message = "El estado civil es obligatorio")
         EstadoCivil estadoCivil,
@@ -68,18 +69,15 @@ public record ClienteAltaRequest(
         @Pattern(regexp = "^\\d{10}$", message = "El telefono alterno debe contener exactamente 10 digitos numericos")
         String telefonoAlterno,
 
-        @NotBlank(message = "La ocupacion es obligatoria")
-        @Size(min = 2, max = 80, message = "La ocupacion debe tener entre 2 y 80 caracteres")
-        String ocupacion,
+        @NotNull(message = "La ocupacion es obligatoria")
+        Ocupacion ocupacion,
 
         @NotBlank(message = "La empresa es obligatoria")
         @Size(min = 2, max = 100, message = "La empresa debe tener entre 2 y 100 caracteres")
         String empresa,
 
-        @NotNull(message = "El ingreso mensual es obligatorio")
-        @DecimalMin(value = "0.01", message = "El ingreso mensual debe ser mayor a cero")
-        @Digits(integer = 10, fraction = 2, message = "El ingreso mensual debe tener a lo mas 10 enteros y 2 decimales")
-        BigDecimal ingresoMensual,
+        @NotNull(message = "El rango de ingreso es obligatorio")
+        RangoIngreso rangoIngreso,
 
         @NotBlank(message = "La contrasenia es obligatoria")
         @PasswordSegura

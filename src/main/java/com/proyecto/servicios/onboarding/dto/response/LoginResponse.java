@@ -1,11 +1,12 @@
 package com.proyecto.servicios.onboarding.dto.response;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
+import com.proyecto.servicios.onboarding.entity.enums.RolCliente;
 import io.swagger.v3.oas.annotations.media.Schema;
 
 /**
  * Respuesta de login. Dos formas posibles:
- *  - Usuario SIN 2FA: {token, tipo, expiraEn, clienteId, correo, requiere2FA=false}
+ *  - Usuario SIN 2FA: {token, tipo, expiraEn, clienteId, correo, rol, requiere2FA=false}
  *  - Usuario CON 2FA: {requiere2FA=true, preAuthToken, clienteId, correo} y el frontend
  *                     debe ir a /auth/2fa/verificar para obtener el token real.
  *
@@ -29,19 +30,23 @@ public record LoginResponse(
         @Schema(description = "Correo del usuario autenticado")
         String correo,
 
+        @Schema(description = "Rol del usuario autenticado (CLIENTE / ADMIN). Null en etapa 1 con 2FA pendiente.")
+        RolCliente rol,
+
         @Schema(description = "True cuando falta el segundo factor (hay que ir a /auth/2fa/verificar).")
         Boolean requiere2FA,
 
         @Schema(description = "JWT corto (5 min) para completar el 2FA. Solo se envia cuando requiere2FA=true.")
         String preAuthToken
 ) {
-    /** Constructor conveniente para login sin 2FA (compat con Tanda 3). */
-    public static LoginResponse accesoDirecto(String token, long expiraEn, Long clienteId, String correo) {
-        return new LoginResponse(token, "Bearer", expiraEn, clienteId, correo, Boolean.FALSE, null);
+    /** Constructor conveniente para login sin 2FA. */
+    public static LoginResponse accesoDirecto(String token, long expiraEn, Long clienteId,
+                                              String correo, RolCliente rol) {
+        return new LoginResponse(token, "Bearer", expiraEn, clienteId, correo, rol, Boolean.FALSE, null);
     }
 
     /** Constructor conveniente para login etapa 1 (pide 2FA). */
     public static LoginResponse requiere2FA(String preAuthToken, Long clienteId, String correo) {
-        return new LoginResponse(null, null, null, clienteId, correo, Boolean.TRUE, preAuthToken);
+        return new LoginResponse(null, null, null, clienteId, correo, null, Boolean.TRUE, preAuthToken);
     }
 }

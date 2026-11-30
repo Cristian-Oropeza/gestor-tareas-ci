@@ -9,6 +9,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.MediaType;
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
@@ -18,7 +19,12 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter;
 import org.springframework.security.web.header.writers.XXssProtectionHeaderWriter;
 
+/**
+ * SecurityConfig. @EnableMethodSecurity habilita @PreAuthorize("hasRole('ADMIN')")
+ * en los controllers del panel admin (clientes/baja, cuentas/crear, catalogo/sincronizar).
+ */
 @Configuration
+@EnableMethodSecurity
 @RequiredArgsConstructor
 public class SecurityConfig {
 
@@ -29,11 +35,6 @@ public class SecurityConfig {
     @Value("${app.security.jwt.enabled:false}")
     private boolean jwtEnabled;
 
-    /**
-     * BCrypt con strength 12: ~300ms por hash en hardware moderno.
-     * Balance perf/seguridad: alto costo para atacantes offline, imperceptible en login real.
-     * Subido de 10 -> 12 en Fase 2A como hardening contra brute-force offline.
-     */
     @Bean
     public PasswordEncoder passwordEncoder() {
         return new BCryptPasswordEncoder(12);
@@ -46,7 +47,6 @@ public class SecurityConfig {
             .cors(cors -> {})
             .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
 
-            // Headers de seguridad (defense in depth)
             .headers(h -> h
                 .contentTypeOptions(ct -> {})
                 .frameOptions(f -> f.deny())
@@ -55,7 +55,6 @@ public class SecurityConfig {
                 .xssProtection(xss -> xss.headerValue(XXssProtectionHeaderWriter.HeaderValue.ENABLED_MODE_BLOCK))
             )
 
-            // 401 / 403 -> GenericResponse para mantener contrato uniforme
             .exceptionHandling(ex -> ex
                 .authenticationEntryPoint((req, res, authEx) -> escribirError(
                         res, HttpServletResponse.SC_UNAUTHORIZED, "Autenticacion requerida"))
@@ -68,24 +67,19 @@ public class SecurityConfig {
 
         if (jwtEnabled) {
             http.authorizeHttpRequests(auth -> auth
-                    // Swagger y utilidades publicas
                     .requestMatchers(
                             "/swagger-ui/**", "/swagger-ui.html",
                             "/api-docs/**", "/v3/api-docs/**",
                             "/actuator/health",
                             "/error"
                     ).permitAll()
-                    // Endpoints 2FA que requieren usuario autenticado (NO son publicos):
-                    // setup/activar/desactivar los usa el dueño del token para administrar su propio 2FA.
                     .requestMatchers(
                             "/api/v1/auth/2fa/setup",
                             "/api/v1/auth/2fa/activar",
                             "/api/v1/auth/2fa/desactivar",
                             "/api/v1/auth/2fa/status"
                     ).authenticated()
-                    // Resto de /auth/** es publico: /login, /2fa/verificar (pre-auth token), etc.
                     .requestMatchers("/api/v1/auth/**").permitAll()
-                    // Alta inicial de cliente antes de tener cuenta (auto-registro publico).
                     .requestMatchers(org.springframework.http.HttpMethod.POST, "/api/v1/clientes/registrar").permitAll()
                     .anyRequest().authenticated()
             );

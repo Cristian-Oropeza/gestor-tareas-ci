@@ -1,5 +1,6 @@
 package com.proyecto.servicios.onboarding.security;
 
+import com.proyecto.servicios.onboarding.entity.enums.RolCliente;
 import com.proyecto.servicios.onboarding.security.sesion.SesionService;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.JwtException;
@@ -19,10 +20,12 @@ import java.io.IOException;
 import java.util.List;
 
 /**
- * Filtro JWT: si viene el header Authorization: Bearer <token> y es valido,
- * y el jti sigue activo server-side, lo pone en el SecurityContext y actualiza
- * ultima_actividad. Si no viene o el jti esta revocado, deja pasar sin autenticar
- * (SecurityConfig decide si eso vale 401).
+ * Filtro JWT: si viene Authorization: Bearer <token> valido y el jti sigue
+ * activo server-side, lo pone en el SecurityContext con una authority derivada
+ * del claim "rol" (ROLE_CLIENTE / ROLE_ADMIN).
+ *
+ * Tokens sin rol en el claim se tratan como CLIENTE (compat hacia atras con
+ * tokens emitidos antes de la migracion V8).
  */
 @Component
 @RequiredArgsConstructor
@@ -46,30 +49,40 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 String correo = claims.getSubject();
                 String jti = claims.getId();
 
-                // Pre-auth tokens (scope=2fa-pending) NO llevan ancla en sesiones_activas:
-                // son validos solo contra /auth/2fa/verificar y no pasan por este filtro con
-                // intencion de autenticar. Si no hay jti, simplemente no autenticamos.
                 if (jti == null || jti.isBlank()) {
                     chain.doFilter(req, res);
                     return;
                 }
-
                 if (!sesionService.estaActiva(jti)) {
                     log.debug("JWT con jti revocado o inactivo jti={}", jti);
                     chain.doFilter(req, res);
                     return;
                 }
-
                 sesionService.tocarActividad(jti);
+
+                String rolClaim = claims.get(JwtService.CLAIM_ROL, String.class);
+                RolCliente rol = parsearRol(rolClaim);
+                String authority = "ROLE_" + rol.name();
 
                 UsernamePasswordAuthenticationToken authentication =
                         new UsernamePasswordAuthenticationToken(
-                                correo, null, List.of(new SimpleGrantedAuthority("ROLE_CLIENTE")));
+                                correo, null, List.of(new SimpleGrantedAuthority(authority)));
                 SecurityContextHolder.getContext().setAuthentication(authentication);
             } catch (JwtException ex) {
                 log.debug("JWT invalido: {}", ex.getMessage());
             }
         }
         chain.doFilter(req, res);
+    }
+
+    /** Null, vacio o invalido se mapea a CLIENTE (defensivo, nunca escala privilegios). */
+    private RolCliente parsearRol(String raw) {
+        if (raw == null || raw.isBlank()) return RolCliente.CLIENTE;
+        try {
+            return RolCliente.valueOf(raw);
+        } catch (IllegalArgumentException ex) {
+            log.warn("Rol invalido en JWT: '{}'. Degradando a CLIENTE.", raw);
+            return RolCliente.CLIENTE;
+        }
     }
 }

@@ -12,6 +12,7 @@ import org.mockito.Mockito;
 import com.proyecto.servicios.onboarding.dto.response.LoginResponse;
 import com.proyecto.servicios.onboarding.entity.Cliente;
 import com.proyecto.servicios.onboarding.entity.Usuario;
+import com.proyecto.servicios.onboarding.entity.enums.RolCliente;
 import com.proyecto.servicios.onboarding.exception.CredencialesInvalidasException;
 import com.proyecto.servicios.onboarding.exception.UsuarioInactivoException;
 import com.proyecto.servicios.onboarding.repository.UsuarioRepository;
@@ -69,7 +70,7 @@ class AuthServiceImplTest {
         when(passwordEncoder.matches("Secreto1!", usuario.getPassword())).thenReturn(true);
         when(sesionService.crearSesion(anyLong(), anyString(), any(), any(), anyBoolean()))
                 .thenReturn(SesionActiva.builder().id(1L).jti("jti-test").build());
-        when(jwtService.generarToken(1L, "test@demo.mx", "jti-test")).thenReturn("tok-abc");
+        when(jwtService.generarToken(1L, "test@demo.mx", "jti-test", RolCliente.CLIENTE)).thenReturn("tok-abc");
         when(jwtService.getExpirationSeconds()).thenReturn(3600L);
 
         LoginResponse r = service.login(new LoginRequest("Test@Demo.MX", "Secreto1!"), false, "ua-test", "127.0.0.1");
@@ -141,7 +142,7 @@ class AuthServiceImplTest {
         when(totpService.validarCodigo("test@demo.mx", "123456")).thenReturn(true);
         when(sesionService.crearSesion(anyLong(), anyString(), any(), any(), anyBoolean()))
                 .thenReturn(SesionActiva.builder().id(1L).jti("jti-nuevo").build());
-        when(jwtService.generarToken(1L, "test@demo.mx", "jti-nuevo")).thenReturn("tok-real");
+        when(jwtService.generarToken(1L, "test@demo.mx", "jti-nuevo", RolCliente.CLIENTE)).thenReturn("tok-real");
         when(jwtService.getExpirationSeconds()).thenReturn(3600L);
 
         LoginResponse r = service.verificar2FA(

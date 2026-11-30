@@ -20,6 +20,10 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Page;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.GrantedAuthority;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
@@ -85,6 +89,29 @@ public class CuentaServiceImpl implements CuentaService {
             throw ValidacionNegocioException.clienteInactivo();
         }
         ct.setEstatus(req.getEstatus());
+
+        // Ajuste de saldo: unicamente rol ADMIN (el panel admin lo usa para la demo).
+        // Para un cliente CLIENTE el saldo es inmutable y lanza 403.
+        if (req.getSaldo() != null) {
+            if (!llamadorEsAdmin()) {
+                throw new AccessDeniedException("Solo un ADMIN puede modificar el saldo de una cuenta");
+            }
+            if (req.getSaldo().signum() < 0) {
+                throw ValidacionNegocioException.saldoInvalido();
+            }
+            ct.setSaldo(req.getSaldo());
+        }
+
         return mapper.aCuentaResponse(cuentaRepository.save(ct));
+    }
+
+    /** True cuando el SecurityContext trae la authority ROLE_ADMIN. */
+    private boolean llamadorEsAdmin() {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        if (auth == null) return false;
+        for (GrantedAuthority ga : auth.getAuthorities()) {
+            if ("ROLE_ADMIN".equals(ga.getAuthority())) return true;
+        }
+        return false;
     }
 }

@@ -15,6 +15,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
@@ -40,7 +41,8 @@ public class CatalogoController {
     }
 
     @PostMapping("/sincronizar")
-    @Operation(summary = "Fuerza una sincronizacion con GestoPago (uso admin)")
+    @Operation(summary = "Fuerza una sincronizacion con GestoPago. Solo ADMIN.")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<GenericResponse> sincronizar() {
         int n = sync.sincronizar();
         return ResponseEntity.ok(GenericResponse.builder()

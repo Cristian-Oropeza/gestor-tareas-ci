@@ -15,6 +15,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -44,8 +45,9 @@ public class ClienteController {
     }
 
     @PostMapping("/eliminar")
-    @Operation(summary = "Baja logica: desactiva cliente, cuentas activas y usuario asociado")
+    @Operation(summary = "Baja logica: desactiva cliente, cuentas activas y usuario asociado. Solo ADMIN.")
     @ResponseStatus(HttpStatus.NO_CONTENT)
+    @PreAuthorize("hasRole('ADMIN')")
     public void eliminar(@Valid @RequestBody ClienteIdRequest req) {
         clienteService.darDeBaja(req);
     }

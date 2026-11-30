@@ -23,6 +23,10 @@ import com.proyecto.servicios.onboarding.entity.Cuenta;
 import com.proyecto.servicios.onboarding.entity.enums.EstadoCivil;
 import com.proyecto.servicios.onboarding.entity.enums.EstatusCuenta;
 import com.proyecto.servicios.onboarding.entity.enums.Sexo;
+import com.proyecto.servicios.onboarding.entity.enums.Nacionalidad;
+import com.proyecto.servicios.onboarding.entity.enums.Ocupacion;
+import com.proyecto.servicios.onboarding.entity.enums.PaisDomicilio;
+import com.proyecto.servicios.onboarding.entity.enums.RangoIngreso;
 import com.proyecto.servicios.onboarding.exception.DuplicadoException;
 import com.proyecto.servicios.onboarding.exception.ValidacionNegocioException;
 import com.proyecto.servicios.onboarding.mapper.ClienteMapper;
@@ -154,12 +158,12 @@ class ClienteServiceImplTest {
                 "Pedro", null, "Testing", "Prueba",
                 fechaNac,
                 "TEPP950510HDFABC03", "TEPP950510AB1",
-                Sexo.MASCULINO, "Mexicana", EstadoCivil.SOLTERO,
+                Sexo.MASCULINO, Nacionalidad.MEXICANA, EstadoCivil.SOLTERO,
                 "test@demo.mx", "5512345678", null,
-                "Desarrollador", "DemoCorp",
-                new BigDecimal("25000.00"),
+                Ocupacion.EMPLEADO, "DemoCorp",
+                RangoIngreso.DE_20K_A_50K,
                 "Test1234!",
-                new DomicilioRequest("Reforma","123",null,"Centro","Cuauhtemoc","CDMX","06000","Mexico")
+                new DomicilioRequest("Reforma","123",null,"Centro","Cuauhtemoc","CDMX","06000",PaisDomicilio.MEXICO)
         );
     }
 
@@ -244,7 +248,7 @@ class ClienteServiceImplTest {
         com.proyecto.servicios.onboarding.entity.Domicilio dom =
                 com.proyecto.servicios.onboarding.entity.Domicilio.builder()
                         .calle("Vieja").numeroExterior("1").colonia("X")
-                        .municipio("X").estado("X").codigoPostal("12345").pais("MX").build();
+                        .municipio("X").estado("X").codigoPostal("12345").pais(PaisDomicilio.MEXICO).build();
         com.proyecto.servicios.onboarding.entity.Usuario u =
                 com.proyecto.servicios.onboarding.entity.Usuario.builder().correo("viejo@x.mx").build();
         Cliente c = Cliente.builder().id(1L).nombre("Juan").correo("viejo@x.mx").build();
@@ -263,15 +267,15 @@ class ClienteServiceImplTest {
         r.setApellidoPaterno("Testing ");
         r.setApellidoMaterno("Prueba ");
         r.setSexo(com.proyecto.servicios.onboarding.entity.enums.Sexo.MASCULINO);
-        r.setNacionalidad("Mexicana");
+        r.setNacionalidad(Nacionalidad.MEXICANA);
         r.setEstadoCivil(com.proyecto.servicios.onboarding.entity.enums.EstadoCivil.CASADO);
         r.setTelefonoMovil("5512345678");
         r.setTelefonoAlterno("5598765432");
-        r.setOcupacion("Dev ");
+        r.setOcupacion(Ocupacion.EMPLEADO);
         r.setEmpresa("Acme ");
-        r.setIngresoMensual(new java.math.BigDecimal("35000.00"));
+        r.setRangoIngreso(RangoIngreso.DE_20K_A_50K);
         r.setDomicilio(new com.proyecto.servicios.onboarding.dto.request.DomicilioRequest(
-                "Reforma ", "123", "A", "Centro ", "CDMX ", "CDMX ", "06000", "Mexico "));
+                "Reforma ", "123", "A", "Centro ", "CDMX ", "CDMX ", "06000", PaisDomicilio.MEXICO));
 
         service.actualizarParcial(r);
 

@@ -114,8 +114,13 @@ public class AuthServiceImpl implements AuthService {
         String jti = UUID.randomUUID().toString();
         SesionActiva sesion = sesionService.crearSesion(
                 u.getCliente().getId(), jti, userAgent, ipAddress, forceLogin);
-        String token = jwtService.generarToken(u.getCliente().getId(), u.getCorreo(), sesion.getJti());
+        String token = jwtService.generarToken(
+                u.getCliente().getId(), u.getCorreo(), sesion.getJti(), u.getCliente().getRol());
         return LoginResponse.accesoDirecto(
-                token, jwtService.getExpirationSeconds(), u.getCliente().getId(), u.getCorreo());
+                token,
+                jwtService.getExpirationSeconds(),
+                u.getCliente().getId(),
+                u.getCorreo(),
+                u.getCliente().getRol());
     }
 }

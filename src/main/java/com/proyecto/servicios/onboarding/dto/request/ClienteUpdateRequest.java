@@ -1,6 +1,9 @@
 package com.proyecto.servicios.onboarding.dto.request;
 
 import com.proyecto.servicios.onboarding.entity.enums.EstadoCivil;
+import com.proyecto.servicios.onboarding.entity.enums.Nacionalidad;
+import com.proyecto.servicios.onboarding.entity.enums.Ocupacion;
+import com.proyecto.servicios.onboarding.entity.enums.RangoIngreso;
 import com.proyecto.servicios.onboarding.entity.enums.Sexo;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
@@ -8,11 +11,10 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
-import java.math.BigDecimal;
-
 /**
  * PATCH-style: todos los campos opcionales excepto el id. CURP, RFC y
- * numero_cuenta son INMUTABLES (ignorados aunque se envien).
+ * numero_cuenta son INMUTABLES (ignorados aunque se envien). El rol tambien
+ * es inmutable via API: solo se toca con migraciones o directo en BD.
  */
 @Getter @Setter @NoArgsConstructor
 public class ClienteUpdateRequest {
@@ -43,8 +45,7 @@ public class ClienteUpdateRequest {
 
     private Sexo sexo;
 
-    @Size(min = 2, max = 60)
-    private String nacionalidad;
+    private Nacionalidad nacionalidad;
 
     private EstadoCivil estadoCivil;
 
@@ -58,15 +59,12 @@ public class ClienteUpdateRequest {
     @Pattern(regexp = "^\\d{10}$", message = "El telefono alterno debe tener 10 digitos")
     private String telefonoAlterno;
 
-    @Size(min = 2, max = 80)
-    private String ocupacion;
+    private Ocupacion ocupacion;
 
     @Size(min = 2, max = 100)
     private String empresa;
 
-    @DecimalMin(value = "0.01", message = "El ingreso mensual debe ser mayor a cero")
-    @Digits(integer = 10, fraction = 2)
-    private BigDecimal ingresoMensual;
+    private RangoIngreso rangoIngreso;
 
     @Valid
     private DomicilioRequest domicilio;

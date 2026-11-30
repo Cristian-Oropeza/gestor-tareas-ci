@@ -5,6 +5,7 @@ import com.proyecto.servicios.onboarding.dto.request.DomicilioRequest;
 import com.proyecto.servicios.onboarding.dto.response.*;
 import com.proyecto.servicios.onboarding.entity.Cliente;
 import com.proyecto.servicios.onboarding.entity.Domicilio;
+import com.proyecto.servicios.onboarding.entity.enums.RolCliente;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
@@ -22,14 +23,15 @@ public class ClienteMapper {
                 .curp(r.curp().toUpperCase())
                 .rfc(r.rfc().toUpperCase())
                 .sexo(r.sexo())
-                .nacionalidad(trim(r.nacionalidad()))
+                .nacionalidad(r.nacionalidad())
                 .estadoCivil(r.estadoCivil())
                 .correo(r.correo().toLowerCase().trim())
                 .telefonoMovil(r.telefonoMovil())
                 .telefonoAlterno(r.telefonoAlterno())
-                .ocupacion(trim(r.ocupacion()))
+                .ocupacion(r.ocupacion())
                 .empresa(trim(r.empresa()))
-                .ingresoMensual(r.ingresoMensual())
+                .rangoIngreso(r.rangoIngreso())
+                .rol(RolCliente.CLIENTE) // Siempre CLIENTE en auto-registro; promocion solo por BD.
                 .activo(Boolean.TRUE)
                 .build();
         c.setDomicilio(aDomicilio(r.domicilio()));
@@ -45,7 +47,7 @@ public class ClienteMapper {
                 .municipio(trim(d.municipio()))
                 .estado(trim(d.estado()))
                 .codigoPostal(d.codigoPostal())
-                .pais(trim(d.pais()))
+                .pais(d.pais())
                 .build();
     }
 
@@ -71,7 +73,8 @@ public class ClienteMapper {
                 c.getCurp(), c.getRfc(),
                 c.getSexo(), c.getNacionalidad(), c.getEstadoCivil(),
                 c.getCorreo(), c.getTelefonoMovil(), c.getTelefonoAlterno(),
-                c.getOcupacion(), c.getEmpresa(), c.getIngresoMensual(),
+                c.getOcupacion(), c.getEmpresa(), c.getRangoIngreso(),
+                c.getRol(),
                 c.getActivo(),
                 c.getFechaCreacion(), c.getFechaActualizacion(),
                 dom, cuentas

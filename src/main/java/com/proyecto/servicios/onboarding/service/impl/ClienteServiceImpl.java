@@ -148,13 +148,13 @@ public class ClienteServiceImpl implements ClienteService {
         if (r.getApellidoPaterno() != null) c.setApellidoPaterno(r.getApellidoPaterno().trim());
         if (r.getApellidoMaterno() != null) c.setApellidoMaterno(r.getApellidoMaterno().trim());
         if (r.getSexo() != null)            c.setSexo(r.getSexo());
-        if (r.getNacionalidad() != null)    c.setNacionalidad(r.getNacionalidad().trim());
+        if (r.getNacionalidad() != null)    c.setNacionalidad(r.getNacionalidad());
         if (r.getEstadoCivil() != null)     c.setEstadoCivil(r.getEstadoCivil());
         if (r.getTelefonoMovil() != null)   c.setTelefonoMovil(r.getTelefonoMovil());
         if (r.getTelefonoAlterno() != null) c.setTelefonoAlterno(r.getTelefonoAlterno());
-        if (r.getOcupacion() != null)       c.setOcupacion(r.getOcupacion().trim());
+        if (r.getOcupacion() != null)       c.setOcupacion(r.getOcupacion());
         if (r.getEmpresa() != null)         c.setEmpresa(r.getEmpresa().trim());
-        if (r.getIngresoMensual() != null)  c.setIngresoMensual(r.getIngresoMensual());
+        if (r.getRangoIngreso() != null)    c.setRangoIngreso(r.getRangoIngreso());
 
         if (r.getDomicilio() != null && c.getDomicilio() != null) {
             Domicilio d = c.getDomicilio();
@@ -166,7 +166,7 @@ public class ClienteServiceImpl implements ClienteService {
             if (nd.municipio() != null)      d.setMunicipio(nd.municipio().trim());
             if (nd.estado() != null)         d.setEstado(nd.estado().trim());
             if (nd.codigoPostal() != null)   d.setCodigoPostal(nd.codigoPostal());
-            if (nd.pais() != null)           d.setPais(nd.pais().trim());
+            if (nd.pais() != null)           d.setPais(nd.pais());
         }
         return mapper.aResponse(clienteRepository.save(c));
     }

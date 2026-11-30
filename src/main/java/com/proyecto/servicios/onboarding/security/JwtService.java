@@ -1,5 +1,6 @@
 package com.proyecto.servicios.onboarding.security;
 
+import com.proyecto.servicios.onboarding.entity.enums.RolCliente;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
@@ -21,6 +22,10 @@ public class JwtService {
     private static final String SECRET_FALLBACK =
             "default-dev-secret-no-usar-en-produccion-nunca-32bytes-1234567890";
 
+    public static final String CLAIM_CLIENTE_ID = "clienteId";
+    public static final String CLAIM_ROL = "rol";
+    public static final String SCOPE_PRE_AUTH = "2fa-pending";
+
     @Value("${app.security.jwt.secret:}")
     private String secret;
     @Value("${app.security.jwt.expiration-ms:3600000}")
@@ -32,14 +37,11 @@ public class JwtService {
 
     @PostConstruct
     void init() {
-        // Defensa: si el secret vino vacio o quedo con ${...} literal (placeholder mal escrito),
-        //         usamos el fallback para no tumbar la app en arranque.
         if (secret == null || secret.isBlank() || secret.contains("${")) {
             log.warn("JWT secret ausente o mal formado ('{}'); usando fallback de desarrollo. " +
                     "Configura JWT_SECRET en el entorno para produccion.", secret);
             secret = SECRET_FALLBACK;
         }
-
         byte[] bytes = secret.getBytes(StandardCharsets.UTF_8);
         if (bytes.length < 32) {
             log.warn("JWT secret muy corto ({} bytes). Recomendado >= 32. Se padea a 32.", bytes.length);
@@ -56,24 +58,32 @@ public class JwtService {
         return out;
     }
 
-    /** Compatibilidad: genera un token con jti aleatorio. Usado por tests y codigo legacy. */
+    /** Compatibilidad: token con jti aleatorio y rol CLIENTE (legacy, usado en tests). */
     public String generarToken(Long clienteId, String correo) {
-        return generarToken(clienteId, correo, java.util.UUID.randomUUID().toString());
+        return generarToken(clienteId, correo, java.util.UUID.randomUUID().toString(), RolCliente.CLIENTE);
+    }
+
+    /** Compatibilidad previa a Fase 2 panel admin: rol CLIENTE por default. */
+    public String generarToken(Long clienteId, String correo, String jti) {
+        return generarToken(clienteId, correo, jti, RolCliente.CLIENTE);
     }
 
     /**
-     * Genera un JWT con un jti especifico. Este jti debe haber sido registrado previamente
-     * en sesiones_activas por el SesionService; sin esa ancla server-side el token sera
-     * rechazado por el JwtAuthenticationFilter.
+     * Genera un JWT firmado con el jti especifico y el rol del cliente. El jti
+     * debe haber sido registrado en sesiones_activas antes de emitir; sin esa
+     * ancla server-side el token sera rechazado por el JwtAuthenticationFilter.
      */
-    public String generarToken(Long clienteId, String correo, String jti) {
+    public String generarToken(Long clienteId, String correo, String jti, RolCliente rol) {
         Date now = new Date();
         Date exp = new Date(now.getTime() + expirationMs);
         return Jwts.builder()
                 .id(jti)
                 .subject(correo)
                 .issuer(issuer)
-                .claims(Map.of("clienteId", clienteId))
+                .claims(Map.of(
+                        CLAIM_CLIENTE_ID, clienteId,
+                        CLAIM_ROL, rol == null ? RolCliente.CLIENTE.name() : rol.name()
+                ))
                 .issuedAt(now)
                 .expiration(exp)
                 .signWith(key)
@@ -89,31 +99,19 @@ public class JwtService {
     // ====================================================================
     // Pre-auth tokens (etapa 1 del login cuando el usuario tiene 2FA).
     // ====================================================================
-    // Son JWT cortos (por defecto 5 min) con scope="2fa-pending" y SIN jti
-    // registrado en sesiones_activas. No sirven para autenticar endpoints
-    // protegidos; solo son valido contra /auth/2fa/verificar para intercambiarlo
-    // por un access token real.
-
-    public static final String SCOPE_PRE_AUTH = "2fa-pending";
-
     public String generarPreAuthToken(Long clienteId, String correo, long duracionMinutos) {
         Date now = new Date();
         Date exp = new Date(now.getTime() + duracionMinutos * 60_000L);
         return Jwts.builder()
                 .subject(correo)
                 .issuer(issuer)
-                .claims(Map.of("clienteId", clienteId, "scope", SCOPE_PRE_AUTH))
+                .claims(Map.of(CLAIM_CLIENTE_ID, clienteId, "scope", SCOPE_PRE_AUTH))
                 .issuedAt(now)
                 .expiration(exp)
                 .signWith(key)
                 .compact();
     }
 
-    /**
-     * Valida un pre-auth token y devuelve los claims. Lanza JwtException si
-     * la firma esta rota, expiro, o el scope no es "2fa-pending" (defensa en
-     * profundidad contra usar un JWT real como pre-auth).
-     */
     public Claims validarPreAuthToken(String token) {
         Claims claims = validar(token);
         String scope = claims.get("scope", String.class);

@@ -1,13 +1,16 @@
 package com.proyecto.servicios.onboarding.entity;
 
 import com.proyecto.servicios.onboarding.entity.enums.EstadoCivil;
+import com.proyecto.servicios.onboarding.entity.enums.Nacionalidad;
+import com.proyecto.servicios.onboarding.entity.enums.Ocupacion;
+import com.proyecto.servicios.onboarding.entity.enums.RangoIngreso;
+import com.proyecto.servicios.onboarding.entity.enums.RolCliente;
 import com.proyecto.servicios.onboarding.entity.enums.Sexo;
 import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
 
-import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
@@ -56,8 +59,9 @@ public class Cliente {
     @Column(nullable = false, length = 10)
     private Sexo sexo;
 
-    @Column(nullable = false, length = 60)
-    private String nacionalidad;
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 15)
+    private Nacionalidad nacionalidad;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "estado_civil", nullable = false, length = 20)
@@ -72,14 +76,21 @@ public class Cliente {
     @Column(name = "telefono_alterno", length = 10)
     private String telefonoAlterno;
 
-    @Column(nullable = false, length = 80)
-    private String ocupacion;
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 15)
+    private Ocupacion ocupacion;
 
     @Column(nullable = false, length = 100)
     private String empresa;
 
-    @Column(name = "ingreso_mensual", nullable = false, precision = 12, scale = 2)
-    private BigDecimal ingresoMensual;
+    @Enumerated(EnumType.STRING)
+    @Column(name = "rango_ingreso", nullable = false, length = 20)
+    private RangoIngreso rangoIngreso;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 10)
+    @Builder.Default
+    private RolCliente rol = RolCliente.CLIENTE;
 
     @Column(nullable = false)
     @Builder.Default
@@ -93,7 +104,6 @@ public class Cliente {
     @Column(name = "fecha_actualizacion", nullable = false)
     private OffsetDateTime fechaActualizacion;
 
-    // Relaciones (LAZY para no arrastrar todo en cada find)
     @OneToOne(mappedBy = "cliente", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
     private Domicilio domicilio;
 
@@ -104,7 +114,6 @@ public class Cliente {
     @OneToOne(mappedBy = "cliente", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
     private Usuario usuario;
 
-    // Helpers de asociacion bidireccional
     public void setDomicilio(Domicilio dom) {
         if (dom != null) dom.setCliente(this);
         this.domicilio = dom;
@@ -125,5 +134,9 @@ public class Cliente {
         if (segundoNombre != null && !segundoNombre.isBlank()) sb.append(' ').append(segundoNombre);
         sb.append(' ').append(apellidoPaterno).append(' ').append(apellidoMaterno);
         return sb.toString();
+    }
+
+    public boolean esAdmin() {
+        return rol == RolCliente.ADMIN;
     }
 }

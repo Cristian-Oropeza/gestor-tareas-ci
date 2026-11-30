@@ -12,6 +12,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -23,7 +24,8 @@ public class CuentaController {
     private final CuentaService cuentaService;
 
     @PostMapping("/crear")
-    @Operation(summary = "Crea una cuenta adicional para un cliente existente activo")
+    @Operation(summary = "Crea una cuenta adicional para un cliente existente activo. Solo ADMIN.")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<CuentaResponse> crear(@Valid @RequestBody CuentaCreateRequest req) {
         return ResponseEntity.status(HttpStatus.CREATED).body(cuentaService.crear(req));
     }
@@ -35,7 +37,7 @@ public class CuentaController {
     }
 
     @PostMapping("/actualizar")
-    @Operation(summary = "Actualiza el estatus de una cuenta. numeroCuenta y saldo son INMUTABLES.")
+    @Operation(summary = "Actualiza el estatus de una cuenta. numeroCuenta es inmutable; saldo solo editable por rol ADMIN.")
     public ResponseEntity<CuentaResponse> actualizar(@Valid @RequestBody CuentaUpdateRequest req) {
         return ResponseEntity.ok(cuentaService.actualizarParcial(req));
     }
