@@ -34,7 +34,7 @@ public class CatalogoXmlParser {
 
     @Getter @Setter
     public static class ProductoXml {
-        String idServicio, idProducto, descripcion, imagenUrl;
+        String idServicio, idProducto, descripcion, imagenUrl, legend;
         Short tipoFront, idCatTipoServicio;
         BigDecimal precio, montoMin, montoMax;
     }
@@ -65,8 +65,9 @@ public class CatalogoXmlParser {
         }
     }
 
-    private ProductoXml leerProducto(XMLStreamReader r) {
+    private ProductoXml leerProducto(XMLStreamReader r) throws javax.xml.stream.XMLStreamException {
         ProductoXml p = new ProductoXml();
+        // Atributos del elemento <PRODUCTO ... />
         for (int i = 0; i < r.getAttributeCount(); i++) {
             String name = r.getAttributeLocalName(i).toUpperCase();
             String val  = r.getAttributeValue(i);
@@ -82,6 +83,24 @@ public class CatalogoXmlParser {
                 case "MONTO_MIN"           -> p.montoMin = parseBd(val);
                 case "MONTO_MAX"           -> p.montoMax = parseBd(val);
                 default -> { /* ignore unknown attrs */ }
+            }
+        }
+        // Elementos hijos: <legend> con CDATA y otros que no usamos.
+        int depth = 1;
+        while (depth > 0 && r.hasNext()) {
+            int ev = r.next();
+            if (ev == javax.xml.stream.XMLStreamConstants.START_ELEMENT) {
+                depth++;
+                if (r.getLocalName().equalsIgnoreCase("legend")) {
+                    // getElementText consume el CDATA y cierra el elemento (depth baja 1).
+                    String texto = r.getElementText();
+                    if (texto != null && !texto.isBlank()) {
+                        p.legend = texto.trim();
+                    }
+                    depth--;
+                }
+            } else if (ev == javax.xml.stream.XMLStreamConstants.END_ELEMENT) {
+                depth--;
             }
         }
         return p;

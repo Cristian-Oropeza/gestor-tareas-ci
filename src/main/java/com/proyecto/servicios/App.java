@@ -3,6 +3,7 @@ package com.proyecto.servicios;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.springframework.scheduling.annotation.EnableAsync;
 
 /**
  * Arranque de la aplicacion de onboarding de clientes personas fisicas.
@@ -11,6 +12,7 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
  *   - Web / Validacion / JPA / Security / OpenAPI.
  */
 @SpringBootApplication(scanBasePackages = "com.proyecto.servicios.onboarding")
+@EnableAsync
 @Slf4j
 public class App {
 

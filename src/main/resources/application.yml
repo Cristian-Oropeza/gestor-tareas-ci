@@ -40,6 +40,17 @@ app:
     saldo-inicial: ${CUENTA_SALDO_INICIAL:0.00}
     prefijo-clabe: ${CUENTA_PREFIJO_CLABE:014180}
 
+  # ----------- Envio de emails (Resend) -----------
+  email:
+    resend:
+      # Enciende/apaga el envio sin borrar la API key (util en dev).
+      enabled: ${RESEND_ENABLED:true}
+      # API key de Resend (empieza con "re_"). Vacio = no envia, solo loguea.
+      api-key: ${RESEND_API_KEY:}
+      # Direccion remitente. En sandbox: onboarding@resend.dev.
+      # Con dominio verificado: tickets@tudominio.com.
+      from: ${RESEND_FROM_EMAIL:onboarding@resend.dev}
+
   # ----------- Fase 2A: Sesion unica server-side ------------
   sesion:
     # Minutos de inactividad antes de invalidar la sesion automaticamente.

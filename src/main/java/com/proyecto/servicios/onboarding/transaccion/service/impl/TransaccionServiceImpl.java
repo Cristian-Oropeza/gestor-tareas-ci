@@ -30,6 +30,7 @@ import com.proyecto.servicios.onboarding.transaccion.exception.ReglaProductoViol
 import com.proyecto.servicios.onboarding.transaccion.exception.TransaccionDuplicadaException;
 import com.proyecto.servicios.onboarding.transaccion.exception.TransaccionNoEncontradaException;
 import com.proyecto.servicios.onboarding.transaccion.mapper.TransaccionMapper;
+import com.proyecto.servicios.onboarding.transaccion.email.TicketEmailService;
 import com.proyecto.servicios.onboarding.transaccion.repository.TransaccionRepository;
 import com.proyecto.servicios.onboarding.transaccion.service.CatalogoProductoService;
 import com.proyecto.servicios.onboarding.transaccion.service.TransaccionService;
@@ -84,6 +85,7 @@ public class TransaccionServiceImpl implements TransaccionService {
     private final ClienteRepository clienteRepository;
     private final CuentaRepository cuentaRepository;
     private final TransaccionRepository transaccionRepository;
+    private final TicketEmailService ticketEmailService;
     private final CatalogoProductoService catalogoService;
     private final GestopagoTxGateway gateway;
     private final GestopagoProperties props;
@@ -143,6 +145,24 @@ public class TransaccionServiceImpl implements TransaccionService {
 
         // 7. Aplicar resultado.
         Transaccion finalizada = tx.aplicarResultadoEnvio(txId, resultado);
+
+        // 8. Disparar correo con el comprobante en estados finales. Es async y
+        //    best-effort: si Resend falla, log y seguimos (no se rompe la tx).
+        var estadoFinal = finalizada.getEstado();
+        if (estadoFinal == com.proyecto.servicios.onboarding.transaccion.entity.enums.EstadoTransaccion.APLICADA
+                || estadoFinal == com.proyecto.servicios.onboarding.transaccion.entity.enums.EstadoTransaccion.RECHAZADA
+                || estadoFinal == com.proyecto.servicios.onboarding.transaccion.entity.enums.EstadoTransaccion.EN_CONFIRMACION) {
+            try {
+                String correoCliente = cliente.getUsuario() != null
+                        ? cliente.getUsuario().getCorreo()
+                        : cliente.getCorreo();
+                ticketEmailService.enviarTicket(finalizada, correoCliente, cliente.getNombreCompleto());
+            } catch (Exception ex) {
+                log.warn("No pudimos encolar el envio del ticket por correo referencia={} - {}",
+                        finalizada.getReferenciaOperacion(), ex.getMessage());
+            }
+        }
+
         return mapper.toResponse(finalizada);
     }
 

@@ -91,6 +91,7 @@ public class CatalogoSyncServiceImpl implements CatalogoSyncService {
         if (it.getMontoMin() != null)    p.setMontoMin(it.getMontoMin());
         if (it.getMontoMax() != null)    p.setMontoMax(it.getMontoMax());
         if (it.getImagenUrl() != null)   p.setImagenUrl(it.getImagenUrl());
+        if (it.getLegend() != null)      p.setLegend(it.getLegend());
         if (p.getMoneda() == null)       p.setMoneda("MXN");
         if (p.getDescripcion() == null)  p.setDescripcion(it.getIdProducto());
         if (p.getTipoFront() == null)    p.setTipoFront((short) 1);

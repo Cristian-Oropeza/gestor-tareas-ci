@@ -57,7 +57,8 @@ public class CatalogoConsultaServiceImpl implements CatalogoConsultaService {
         return new CatalogoProductoResponse(
                 p.getId(), p.getIdServicio(), p.getIdProducto(), p.getDescripcion(),
                 p.getTipoFront(), p.getPrecio(), p.getMontoMin(), p.getMontoMax(),
-                p.getMoneda(), p.getActivo(), p.getImagenUrl(), p.getFechaSincronizacion()
+                p.getMoneda(), p.getActivo(), p.getImagenUrl(), p.getFechaSincronizacion(),
+                p.getLegend()
         );
     }
 }

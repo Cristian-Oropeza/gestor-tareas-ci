@@ -18,5 +18,6 @@ public record CatalogoProductoResponse(
         @Schema(example = "MXN")      String moneda,
         @Schema(example = "true")     Boolean activo,
         @Schema(description = "URL opcional de imagen") String imagenUrl,
-        @Schema(description = "Ultima sincronizacion con GestoPago") OffsetDateTime fechaSincronizacion
+        @Schema(description = "Ultima sincronizacion con GestoPago") OffsetDateTime fechaSincronizacion,
+        @Schema(description = "Leyenda informativa del producto (de GestoPago)") String legend
 ) {}

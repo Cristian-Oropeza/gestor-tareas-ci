@@ -68,12 +68,24 @@ public class CuentaServiceImpl implements CuentaService {
     @Override
     @Transactional(readOnly = true)
     public Page<CuentaResponse> consultar(CuentaConsultaRequest req) {
+        // Guard: si el llamador es CLIENTE, forzamos clienteId al propio, ignorando
+        // cualquier valor que venga en el body. Si es ADMIN respetamos el filtro
+        // (puede ser null para traer todas las cuentas del sistema).
+        final Long filtroClienteId;
+        if (!llamadorEsAdmin()) {
+            String correoLlamador = correoDelLlamador();
+            filtroClienteId = correoLlamador == null
+                    ? -1L
+                    : clienteRepository.findIdByUsuarioCorreo(correoLlamador).orElse(-1L);
+        } else {
+            filtroClienteId = req.getClienteId();
+        }
         Specification<Cuenta> spec = (root, query, cb) -> {
             List<Predicate> ps = new ArrayList<>();
             if (req.getNumeroCuenta() != null && !req.getNumeroCuenta().isBlank())
                 ps.add(cb.equal(root.get("numeroCuenta"), req.getNumeroCuenta()));
-            if (req.getClienteId() != null)
-                ps.add(cb.equal(root.get("cliente").get("id"), req.getClienteId()));
+            if (filtroClienteId != null)
+                ps.add(cb.equal(root.get("cliente").get("id"), filtroClienteId));
             if (req.getEstatus() != null)
                 ps.add(cb.equal(root.get("estatus"), req.getEstatus()));
             return cb.and(ps.toArray(new Predicate[0]));
@@ -138,5 +150,11 @@ public class CuentaServiceImpl implements CuentaService {
         java.math.BigDecimal nuevo = ct.getSaldo().add(req.monto());
         ct.setSaldo(nuevo);
         return mapper.aCuentaResponse(cuentaRepository.save(ct));
+    }
+
+
+    private String correoDelLlamador() {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        return auth == null ? null : auth.getName();
     }
 }

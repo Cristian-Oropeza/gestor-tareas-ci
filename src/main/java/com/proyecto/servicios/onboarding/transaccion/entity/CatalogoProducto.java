@@ -60,6 +60,14 @@ public class CatalogoProducto {
     @Column(name = "imagen_url", length = 500)
     private String imagenUrl;
 
+    /**
+     * Leyenda informativa especifica del producto (viene del elemento CDATA
+     * &lt;legend&gt; del XML de GestoPago). Se muestra en el comprobante
+     * tanto en pantalla como en el correo HTML.
+     */
+    @Column(columnDefinition = "TEXT")
+    private String legend;
+
     /** Marca de la ultima sincronizacion con GestoPago (Fase 2A). */
     @Column(name = "fecha_sincronizacion")
     private OffsetDateTime fechaSincronizacion;
