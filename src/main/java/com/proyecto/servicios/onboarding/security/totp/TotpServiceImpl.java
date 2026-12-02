@@ -9,6 +9,7 @@ import com.proyecto.servicios.onboarding.entity.Usuario;
 import com.proyecto.servicios.onboarding.entity.UsuarioTotp;
 import com.proyecto.servicios.onboarding.exception.CredencialesInvalidasException;
 import com.proyecto.servicios.onboarding.exception.TotpBloqueadoException;
+import com.proyecto.servicios.onboarding.security.ratelimit.LockoutEscalonado;
 import com.proyecto.servicios.onboarding.exception.TotpCodigoInvalidoException;
 import com.proyecto.servicios.onboarding.exception.TotpNoActivadoException;
 import com.proyecto.servicios.onboarding.exception.TotpNoConfiguradoException;
@@ -194,6 +195,7 @@ public class TotpServiceImpl implements TotpService {
         if (codigo != null && codigo.matches("^[0-9]{6}$") && codigoTotpValido(secret, codigo)) {
             totp.setIntentosFallidos((short) 0);
             totp.setBloqueadoHasta(null);
+            totp.setNivelLockout((short) 0);
             totp.setUltimoCodigoUsado(codigo);
             totp.setFechaUltimoUso(OffsetDateTime.now(clock));
             usuarioTotpRepository.save(totp);
@@ -204,6 +206,7 @@ public class TotpServiceImpl implements TotpService {
         if (codigo != null && codigo.length() == SCRATCH_CODE_LEN && consumirScratchCode(totp, codigo)) {
             totp.setIntentosFallidos((short) 0);
             totp.setBloqueadoHasta(null);
+            totp.setNivelLockout((short) 0);
             totp.setFechaUltimoUso(OffsetDateTime.now(clock));
             usuarioTotpRepository.save(totp);
             log.info("Scratch code consumido correo={}", correo);
@@ -274,7 +277,9 @@ public class TotpServiceImpl implements TotpService {
     private void verificarBloqueo(UsuarioTotp totp) {
         OffsetDateTime hasta = totp.getBloqueadoHasta();
         if (hasta != null && hasta.isAfter(OffsetDateTime.now(clock))) {
-            throw new TotpBloqueadoException();
+            long min = Math.max(1,
+                    java.time.Duration.between(OffsetDateTime.now(clock), hasta).toMinutes() + 1);
+            throw TotpBloqueadoException.enMinutos(min);
         }
     }
 
@@ -283,9 +288,13 @@ public class TotpServiceImpl implements TotpService {
         short nuevos = (short) (actual + 1);
         totp.setIntentosFallidos(nuevos);
         if (nuevos >= props.getMaxIntentos()) {
-            totp.setBloqueadoHasta(OffsetDateTime.now(clock).plusMinutes(props.getBloqueoMinutos()));
-            log.warn("2FA bloqueado por {} min tras {} intentos fallidos usuarioId={}",
-                    props.getBloqueoMinutos(), nuevos, totp.getUsuarioId());
+            short nivelActual = totp.getNivelLockout() == null ? 0 : totp.getNivelLockout();
+            int minutos = LockoutEscalonado.minutosParaNivel(nivelActual);
+            totp.setBloqueadoHasta(OffsetDateTime.now(clock).plusMinutes(minutos));
+            totp.setIntentosFallidos((short) 0);
+            totp.setNivelLockout((short) (nivelActual + 1));
+            log.warn("2FA bloqueado por {} min (nivel {}) tras {} intentos fallidos usuarioId={}",
+                    minutos, nivelActual + 1, nuevos, totp.getUsuarioId());
         }
         usuarioTotpRepository.save(totp);
     }

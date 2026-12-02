@@ -36,9 +36,11 @@ public class LockoutServiceImpl implements LockoutService {
         usuarioRepository.findByCorreo(correo).ifPresent(u -> {
             if (u.getBloqueadoHasta() != null
                     && u.getBloqueadoHasta().isAfter(OffsetDateTime.now(clock))) {
-                log.warn("Login denegado: cuenta bloqueada hasta {} correo={}",
-                        u.getBloqueadoHasta(), correo);
-                throw new CuentaBloqueadaException();
+                long min = Math.max(1,
+                        java.time.Duration.between(OffsetDateTime.now(clock), u.getBloqueadoHasta()).toMinutes() + 1);
+                log.warn("Login denegado: cuenta bloqueada hasta {} ({} min restantes) correo={}",
+                        u.getBloqueadoHasta(), min, correo);
+                throw CuentaBloqueadaException.enMinutos(min);
             }
         });
     }
@@ -52,10 +54,15 @@ public class LockoutServiceImpl implements LockoutService {
             short nuevos = (short) (actual + 1);
             u.setIntentosFallidos(nuevos);
             if (nuevos >= props.getMaxIntentos()) {
-                u.setBloqueadoHasta(OffsetDateTime.now(clock).plusMinutes(props.getDuracionMinutos()));
+                // Lockout escalonado: duracion depende del nivel actual (2/5/15 min).
+                short nivelActual = u.getNivelLockout() == null ? 0 : u.getNivelLockout();
+                int minutos = LockoutEscalonado.minutosParaNivel(nivelActual);
+                u.setBloqueadoHasta(OffsetDateTime.now(clock).plusMinutes(minutos));
                 u.setIntentosFallidos((short) 0);
-                log.warn("Cuenta bloqueada por {} min tras {} intentos fallidos correo={}",
-                        props.getDuracionMinutos(), nuevos, correo);
+                // Subir el nivel para que el proximo bloqueo sea mas largo.
+                u.setNivelLockout((short) (nivelActual + 1));
+                log.warn("Cuenta bloqueada por {} min (nivel {}) tras {} intentos fallidos correo={}",
+                        minutos, nivelActual + 1, nuevos, correo);
             }
             usuarioRepository.save(u);
         });
@@ -68,9 +75,12 @@ public class LockoutServiceImpl implements LockoutService {
         usuarioRepository.findByCorreo(correo).ifPresent(u -> {
             boolean habiaIntentos = u.getIntentosFallidos() != null && u.getIntentosFallidos() > 0;
             boolean habiaBloqueo  = u.getBloqueadoHasta() != null;
-            if (habiaIntentos || habiaBloqueo) {
+            boolean habiaNivel    = u.getNivelLockout() != null && u.getNivelLockout() > 0;
+            if (habiaIntentos || habiaBloqueo || habiaNivel) {
                 u.setIntentosFallidos((short) 0);
                 u.setBloqueadoHasta(null);
+                // Login exitoso resetea la progresion: proximo lockout vuelve a 2 min.
+                u.setNivelLockout((short) 0);
                 usuarioRepository.save(u);
             }
         });

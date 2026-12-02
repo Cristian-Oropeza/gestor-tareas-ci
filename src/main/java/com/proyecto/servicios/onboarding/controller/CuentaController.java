@@ -2,6 +2,7 @@ package com.proyecto.servicios.onboarding.controller;
 
 import com.proyecto.servicios.onboarding.dto.request.CuentaConsultaRequest;
 import com.proyecto.servicios.onboarding.dto.request.CuentaCreateRequest;
+import com.proyecto.servicios.onboarding.dto.request.CuentaAbonarRequest;
 import com.proyecto.servicios.onboarding.dto.request.CuentaUpdateRequest;
 import com.proyecto.servicios.onboarding.dto.response.CuentaResponse;
 import com.proyecto.servicios.onboarding.service.CuentaService;
@@ -13,6 +14,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -40,5 +42,15 @@ public class CuentaController {
     @Operation(summary = "Actualiza el estatus de una cuenta. numeroCuenta es inmutable; saldo solo editable por rol ADMIN.")
     public ResponseEntity<CuentaResponse> actualizar(@Valid @RequestBody CuentaUpdateRequest req) {
         return ResponseEntity.ok(cuentaService.actualizarParcial(req));
+    }
+
+    @PostMapping("/abonar")
+    @Operation(summary = "Abona (suma) un monto al saldo de la cuenta. Solo ADMIN + TOTP del admin.")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<CuentaResponse> abonar(
+            @Valid @RequestBody CuentaAbonarRequest req,
+            Authentication auth) {
+        String correoAdmin = auth == null ? null : auth.getName();
+        return ResponseEntity.ok(cuentaService.abonar(req, correoAdmin));
     }
 }

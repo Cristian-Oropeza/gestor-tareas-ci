@@ -45,6 +45,15 @@ public class Usuario {
     @Column(name = "bloqueado_hasta")
     private OffsetDateTime bloqueadoHasta;
 
+    /**
+     * Veces consecutivas que la cuenta ha sido bloqueada por intentos fallidos.
+     * Se usa para escalar la duracion del bloqueo (2/5/15 min). Un login
+     * exitoso lo resetea a 0.
+     */
+    @Column(name = "nivel_lockout", nullable = false)
+    @Builder.Default
+    private Short nivelLockout = 0;
+
     @CreationTimestamp
     @Column(name = "fecha_creacion", nullable = false, updatable = false)
     private OffsetDateTime fechaCreacion;

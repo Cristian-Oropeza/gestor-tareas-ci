@@ -18,6 +18,10 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Page;
 import org.springframework.data.jpa.domain.Specification;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.GrantedAuthority;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -128,47 +132,54 @@ public class ClienteServiceImpl implements ClienteService {
     }
 
     // ---------- PATCH ----------
+    /**
+     * Actualizacion parcial con whitelist estricta: tanto un ADMIN como un
+     * CLIENTE autoeditandose solo pueden tocar telefono, ocupacion, empresa y
+     * rango de ingreso. CURP, RFC, nombre, apellidos, sexo, nacionalidad,
+     * estado civil, correo y domicilio son INMUTABLES via esta ruta (la UI
+     * los muestra como readonly; el backend los ignora si llegan en el body).
+     *
+     * Ademas: un CLIENTE solo puede editar su propio id. Un ADMIN puede
+     * editar cualquier id.
+     */
     @Override
     @Transactional
     public ClienteResponse actualizarParcial(ClienteUpdateRequest r) {
         Cliente c = clienteRepository.findById(r.getId())
                 .orElseThrow(() -> ClienteNoEncontradoException.porId(r.getId()));
 
-        if (r.getCorreo() != null) {
-            String nuevo = r.getCorreo().toLowerCase().trim();
-            if (!nuevo.equals(c.getCorreo())) {
-                if (clienteRepository.existsByCorreo(nuevo) || usuarioRepository.existsByCorreo(nuevo))
-                    throw DuplicadoException.correo(nuevo);
-                c.setCorreo(nuevo);
-                if (c.getUsuario() != null) c.getUsuario().setCorreo(nuevo);
+        // Regla: un CLIENTE solo se autoedita. Un ADMIN edita a cualquiera.
+        if (!llamadorEsAdmin()) {
+            String correoLlamador = correoDelLlamador();
+            if (correoLlamador == null
+                    || c.getUsuario() == null
+                    || !correoLlamador.equalsIgnoreCase(c.getUsuario().getCorreo())) {
+                throw new AccessDeniedException("Solo puedes editar tu propio perfil");
             }
         }
-        if (r.getNombre() != null)          c.setNombre(r.getNombre().trim());
-        if (r.getSegundoNombre() != null)   c.setSegundoNombre(r.getSegundoNombre().trim());
-        if (r.getApellidoPaterno() != null) c.setApellidoPaterno(r.getApellidoPaterno().trim());
-        if (r.getApellidoMaterno() != null) c.setApellidoMaterno(r.getApellidoMaterno().trim());
-        if (r.getSexo() != null)            c.setSexo(r.getSexo());
-        if (r.getNacionalidad() != null)    c.setNacionalidad(r.getNacionalidad());
-        if (r.getEstadoCivil() != null)     c.setEstadoCivil(r.getEstadoCivil());
+
+        // Whitelist de campos editables (cualquier otro se ignora silenciosamente).
         if (r.getTelefonoMovil() != null)   c.setTelefonoMovil(r.getTelefonoMovil());
         if (r.getTelefonoAlterno() != null) c.setTelefonoAlterno(r.getTelefonoAlterno());
         if (r.getOcupacion() != null)       c.setOcupacion(r.getOcupacion());
         if (r.getEmpresa() != null)         c.setEmpresa(r.getEmpresa().trim());
         if (r.getRangoIngreso() != null)    c.setRangoIngreso(r.getRangoIngreso());
 
-        if (r.getDomicilio() != null && c.getDomicilio() != null) {
-            Domicilio d = c.getDomicilio();
-            DomicilioRequest nd = r.getDomicilio();
-            if (nd.calle() != null)          d.setCalle(nd.calle().trim());
-            if (nd.numeroExterior() != null) d.setNumeroExterior(nd.numeroExterior().trim());
-            if (nd.numeroInterior() != null) d.setNumeroInterior(nd.numeroInterior().trim());
-            if (nd.colonia() != null)        d.setColonia(nd.colonia().trim());
-            if (nd.municipio() != null)      d.setMunicipio(nd.municipio().trim());
-            if (nd.estado() != null)         d.setEstado(nd.estado().trim());
-            if (nd.codigoPostal() != null)   d.setCodigoPostal(nd.codigoPostal());
-            if (nd.pais() != null)           d.setPais(nd.pais());
-        }
         return mapper.aResponse(clienteRepository.save(c));
+    }
+
+    private boolean llamadorEsAdmin() {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        if (auth == null) return false;
+        for (GrantedAuthority ga : auth.getAuthorities()) {
+            if ("ROLE_ADMIN".equals(ga.getAuthority())) return true;
+        }
+        return false;
+    }
+
+    private String correoDelLlamador() {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        return auth == null ? null : auth.getName();
     }
 
     // ---------- CHECK CORREO ----------
@@ -179,6 +190,24 @@ public class ClienteServiceImpl implements ClienteService {
         String normalizado = correo.toLowerCase().trim();
         return clienteRepository.existsByCorreo(normalizado)
                 || usuarioRepository.existsByCorreo(normalizado);
+    }
+
+    // ---------- DETALLE ----------
+    @Override
+    @Transactional(readOnly = true)
+    public ClienteResponse detalle(Long id) {
+        Cliente c = clienteRepository.findById(id)
+                .orElseThrow(() -> ClienteNoEncontradoException.porId(id));
+        // Mismo guard que actualizarParcial: CLIENTE solo ve su propio id.
+        if (!llamadorEsAdmin()) {
+            String correoLlamador = correoDelLlamador();
+            if (correoLlamador == null
+                    || c.getUsuario() == null
+                    || !correoLlamador.equalsIgnoreCase(c.getUsuario().getCorreo())) {
+                throw new AccessDeniedException("No puedes consultar este cliente");
+            }
+        }
+        return mapper.aResponse(c);
     }
 
     // ---------- BAJA LOGICA ----------

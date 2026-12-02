@@ -2,6 +2,7 @@ package com.proyecto.servicios.onboarding.service.impl;
 
 import com.proyecto.servicios.onboarding.dto.request.CuentaConsultaRequest;
 import com.proyecto.servicios.onboarding.dto.request.CuentaCreateRequest;
+import com.proyecto.servicios.onboarding.dto.request.CuentaAbonarRequest;
 import com.proyecto.servicios.onboarding.dto.request.CuentaUpdateRequest;
 import com.proyecto.servicios.onboarding.dto.response.CuentaResponse;
 import com.proyecto.servicios.onboarding.entity.Cliente;
@@ -12,6 +13,7 @@ import com.proyecto.servicios.onboarding.mapper.ClienteMapper;
 import com.proyecto.servicios.onboarding.repository.ClienteRepository;
 import com.proyecto.servicios.onboarding.repository.CuentaRepository;
 import com.proyecto.servicios.onboarding.service.CuentaService;
+import com.proyecto.servicios.onboarding.security.totp.TotpService;
 import com.proyecto.servicios.onboarding.service.NumeroCuentaGenerator;
 import com.proyecto.servicios.onboarding.service.PaginacionFactory;
 import jakarta.persistence.criteria.Predicate;
@@ -35,6 +37,7 @@ import java.util.List;
 public class CuentaServiceImpl implements CuentaService {
 
     private final CuentaRepository cuentaRepository;
+    private final TotpService totpService;
     private final ClienteRepository clienteRepository;
     private final NumeroCuentaGenerator generator;
     private final ClienteMapper mapper;
@@ -113,5 +116,27 @@ public class CuentaServiceImpl implements CuentaService {
             if ("ROLE_ADMIN".equals(ga.getAuthority())) return true;
         }
         return false;
+    }
+
+    @Override
+    @Transactional
+    public CuentaResponse abonar(CuentaAbonarRequest req, String correoAdmin) {
+        // Doble factor financiero: exigimos codigo TOTP del admin aun habiendo
+        // pasado por el filtro @PreAuthorize. El controller inyecta el correo
+        // desde el Authentication actual.
+        if (correoAdmin == null || correoAdmin.isBlank()) {
+            throw new AccessDeniedException("No se pudo identificar al admin llamador");
+        }
+        if (!totpService.validarCodigo(correoAdmin, req.codigoTotp())) {
+            throw new AccessDeniedException("Codigo 2FA invalido");
+        }
+        Cuenta ct = cuentaRepository.findByNumeroCuenta(req.numeroCuenta())
+                .orElseThrow(() -> CuentaNoEncontradaException.porNumero(req.numeroCuenta()));
+        if (ct.getEstatus() != EstatusCuenta.ACTIVA) {
+            throw ValidacionNegocioException.clienteInactivo();
+        }
+        java.math.BigDecimal nuevo = ct.getSaldo().add(req.monto());
+        ct.setSaldo(nuevo);
+        return mapper.aCuentaResponse(cuentaRepository.save(ct));
     }
 }

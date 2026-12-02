@@ -16,6 +16,12 @@ public interface ClienteService {
     void darDeBaja(ClienteIdRequest req);
 
     /**
+     * Devuelve el detalle completo del cliente (incluyendo domicilio y cuentas).
+     * El llamador debe ser ADMIN o el propio cliente dueño del id.
+     */
+    ClienteResponse detalle(Long id);
+
+    /**
      * True si el correo (normalizado) ya existe en clientes o usuarios.
      * Publico, se usa en el registro para no dejar avanzar al usuario al
      * paso 3 cuando el correo esta tomado.

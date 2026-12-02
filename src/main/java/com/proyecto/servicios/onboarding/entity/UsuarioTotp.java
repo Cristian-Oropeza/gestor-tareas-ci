@@ -50,6 +50,15 @@ public class UsuarioTotp {
     @Column(name = "bloqueado_hasta")
     private OffsetDateTime bloqueadoHasta;
 
+    /**
+     * Veces consecutivas que el 2FA se ha bloqueado por intentos fallidos.
+     * Se usa para escalar la duracion (2/5/15 min). Una verificacion exitosa
+     * lo resetea a 0.
+     */
+    @Column(name = "nivel_lockout", nullable = false)
+    @Builder.Default
+    private Short nivelLockout = 0;
+
     /** Ultimo codigo TOTP aceptado; previene replay dentro del mismo paso de 30s. */
     @Column(name = "ultimo_codigo_usado", length = 10)
     private String ultimoCodigoUsado;

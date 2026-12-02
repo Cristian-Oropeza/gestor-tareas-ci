@@ -46,6 +46,12 @@ public class ClienteController {
         return ResponseEntity.ok(clienteService.consultar(req));
     }
 
+    @PostMapping("/detalle")
+    @Operation(summary = "Devuelve el detalle completo del cliente (domicilio y cuentas incluidos). ADMIN o self-only.")
+    public ResponseEntity<ClienteResponse> detalle(@Valid @RequestBody ClienteIdRequest req) {
+        return ResponseEntity.ok(clienteService.detalle(req.getId()));
+    }
+
     @PostMapping("/actualizar")
     @Operation(summary = "Actualizacion parcial. CURP, RFC y numero de cuenta son INMUTABLES.")
     public ResponseEntity<ClienteResponse> actualizar(@Valid @RequestBody ClienteUpdateRequest req) {
