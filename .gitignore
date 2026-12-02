@@ -65,3 +65,7 @@ bin/
 # Claude / outputs locales (no son parte del repo)
 # ============================================================================
 Claude outputs/
+
+.env
+.env.*
+!.env.example
